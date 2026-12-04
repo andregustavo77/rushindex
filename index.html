@@ -7,11 +7,13 @@
   publicar num endereço HTTPS que nunca muda e gerar o APK apontando pra ele
   (ferramentas\apk\gerar-apk.bat).
 
-  - 1ª vez: pede o endereço do servidor da empresa (ex:
-    http://192.168.2.77:8080/rush/), guarda no celular e abre o Rush.
+  - 1ª vez: duas opções — "Conexão padrão" (Wayssoft Local Host: aponta pro
+    endereço fixo SERVIDOR_PADRAO, sem IP fixo no servidor) e "Conex.
+    alternativa" (pede o endereço do servidor da empresa, ex:
+    http://192.168.2.77:8080/rush/). A escolha é guardada no celular e abre o Rush.
   - Depois: "Conectando a …" por 2 s com "Trocar servidor" (se o servidor
     salvo estiver fora do ar, dá pra trocar) e abre sozinha.
-  - ?trocar=1 abre direto o formulário (link "Trocar servidor" do login do
+  - ?trocar=1 abre direto a escolha de conexão (link "Trocar servidor" do login do
     Rush, que recebe o endereço desta página em ?app_inicio=).
   Guarda em localStorage e, se não houver, em cookie. Ver
   docs/12-instalacao-cliente.md > App Android.
@@ -56,6 +58,14 @@
         <button type="button" class="secundario" id="trocar">Trocar servidor</button>
     </div>
 
+    <div class="card" id="escolha" hidden>
+        <h1>Como conectar?</h1>
+        <p>Escolha como este celular encontra o Rush da sua empresa. Fica guardado neste celular — dá pra trocar depois.</p>
+        <button type="button" class="primario" id="conexaoPadrao">Conexão padrão</button>
+        <button type="button" class="secundario" id="conexaoAlternativa">Conex. alternativa</button>
+        <div class="dica">Conexão padrão: pelo Wayssoft Local Host, sem precisar de IP fixo. Alternativa: digitando o endereço do servidor.</div>
+    </div>
+
     <form class="card" id="formulario" hidden>
         <h1>Servidor da empresa</h1>
         <p>Digite o endereço do Rush da sua empresa. Ele fica guardado neste celular — dá pra trocar depois.</p>
@@ -63,12 +73,15 @@
         <input type="url" id="url" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="http://192.168.0.10:8080/rush/" required>
         <div class="erro" id="erro"></div>
         <button type="submit" class="primario">Conectar</button>
+        <button type="button" class="secundario" id="voltarEscolha">Voltar</button>
         <div class="dica">Não sabe o endereço? Peça pro responsável pelo sistema WMN da empresa.</div>
     </form>
 </main>
 <script>
 (function () {
     var CHAVE = 'rush_servidor';
+    // Conexão padrão (Wayssoft Local Host): endereço fixo, sem IP fixo no servidor.
+    var SERVIDOR_PADRAO = 'app.servidor.wayssoft';
     var params = new URLSearchParams(location.search);
     var urlInicio = location.origin + location.pathname;
 
@@ -113,19 +126,35 @@
             (tokenFcm ? '&fcm=' + encodeURIComponent(tokenFcm) : ''));
     }
 
+    function mostrarEscolha() {
+        document.getElementById('conectando').hidden = true;
+        document.getElementById('formulario').hidden = true;
+        document.getElementById('escolha').hidden = false;
+    }
+
     function mostrarFormulario() {
         document.getElementById('conectando').hidden = true;
+        document.getElementById('escolha').hidden = true;
         document.getElementById('formulario').hidden = false;
         var campo = document.getElementById('url');
-        campo.value = ler();
+        var salvoAgora = ler();
+        campo.value = salvoAgora === normalizar(SERVIDOR_PADRAO) ? '' : salvoAgora;
         campo.focus();
     }
 
     var cancelado = false;
     document.getElementById('trocar').addEventListener('click', function () {
         cancelado = true;
-        mostrarFormulario();
+        mostrarEscolha();
     });
+
+    document.getElementById('conexaoPadrao').addEventListener('click', function () {
+        var servidor = normalizar(SERVIDOR_PADRAO);
+        guardar(servidor);
+        abrir(servidor);
+    });
+    document.getElementById('conexaoAlternativa').addEventListener('click', mostrarFormulario);
+    document.getElementById('voltarEscolha').addEventListener('click', mostrarEscolha);
 
     document.getElementById('formulario').addEventListener('submit', function (ev) {
         ev.preventDefault();
@@ -140,7 +169,7 @@
 
     var salvo = ler();
     if (!salvo || params.get('trocar') === '1') {
-        mostrarFormulario();
+        mostrarEscolha();
         return;
     }
     document.getElementById('enderecoAtual').textContent = salvo;

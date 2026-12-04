@@ -36,7 +36,7 @@
     h1 { font-size: 18px; margin: 0 0 6px; }
     p { font-size: 14px; color: #555; margin: 0 0 14px; line-height: 1.4; }
     label { display: block; font-size: 13px; color: #555; margin-bottom: 4px; }
-    input { width: 100%; padding: 11px 10px; border: 1px solid #bbb; border-radius: 6px; font-size: 16px; }
+    select, input { width: 100%; padding: 11px 10px; border: 1px solid #bbb; border-radius: 6px; font-size: 16px; }
     button { width: 100%; padding: 12px; border: 0; border-radius: 6px; font-size: 16px; font-weight: 700; margin-top: 12px; cursor: pointer; }
     .primario { background: var(--azul); color: #fff; }
     .secundario { background: #fff; color: var(--azul); border: 1px solid var(--azul); }
@@ -61,6 +61,11 @@
     <div class="card" id="escolha" hidden>
         <h1>Como conectar?</h1>
         <p>Escolha como este celular encontra o Rush da sua empresa. Fica guardado neste celular — dá pra trocar depois.</p>
+        <label for="ambiente">Ambiente da conexão padrão</label>
+        <select id="ambiente">
+            <option value="producao">Produção (porta 8080)</option>
+            <option value="teste">Teste / desenvolvimento (porta 8081)</option>
+        </select>
         <button type="button" class="primario" id="conexaoPadrao">Conexão padrão</button>
         <button type="button" class="secundario" id="conexaoAlternativa">Conex. alternativa</button>
         <div class="dica">Conexão padrão: pelo Wayssoft Local Host, sem precisar de IP fixo. Alternativa: digitando o endereço do servidor.</div>
@@ -82,6 +87,8 @@
     var CHAVE = 'rush_servidor';
     // Conexão padrão (Wayssoft Local Host): endereço fixo, sem IP fixo no servidor.
     var SERVIDOR_PADRAO = 'app.servidor.wayssoft';
+    // Portas da conexão padrão: produção (wmncli servidor) e teste/dev (wmncli servidor dev).
+    var PORTAS = { producao: 8080, teste: 8081 };
     var params = new URLSearchParams(location.search);
     var urlInicio = location.origin + location.pathname;
 
@@ -138,7 +145,7 @@
         document.getElementById('formulario').hidden = false;
         var campo = document.getElementById('url');
         var salvoAgora = ler();
-        campo.value = salvoAgora === normalizar(SERVIDOR_PADRAO) ? '' : salvoAgora;
+        campo.value = salvoAgora.indexOf(SERVIDOR_PADRAO) >= 0 ? '' : salvoAgora;
         campo.focus();
     }
 
@@ -149,7 +156,8 @@
     });
 
     document.getElementById('conexaoPadrao').addEventListener('click', function () {
-        var servidor = normalizar(SERVIDOR_PADRAO);
+        var ambiente = document.getElementById('ambiente').value;
+        var servidor = normalizar(SERVIDOR_PADRAO + ':' + (PORTAS[ambiente] || PORTAS.producao));
         guardar(servidor);
         abrir(servidor);
     });
